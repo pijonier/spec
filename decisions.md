@@ -1,0 +1,31 @@
+# Decisions
+
+Dated, with the reason. A decision is changed by adding a new one that says which it replaces.
+
+## 2026-11-27
+
+1. **Pijonier is a new tool with its own code base.** Its organization is `pijonier`, its
+   command-line client is `pij`.
+2. **Everything is public, under AGPL-3.0-or-later, and generic.** Nothing confidential and
+   nothing specific to one person's machines: the tool serves a setup through configuration.
+3. **A server on the host and one native app per platform**, each with the look and the design
+   system of its system: GNOME, Windows, Android, Sailfish OS.
+4. **The server and the GNOME app come first.**
+5. **Two ways to reach a server**: the host's existing SSH mechanism, for a host with nothing
+   else installed; a brig·id sign-in, on a server chosen at first launch.
+6. **The host is not installed from the apps.** That is done on the host with the command line;
+   the apps show what is installed and its state.
+7. **Tasks are kept by Pijonier itself**, so that no outside task service is needed.
+8. **Folders of the host can be mounted into the containers, read-only or read-write.** This is
+   the generic form of "give every container a shared knowledge base".
+9. **Sailfish OS is native, and later.**
+10. **A terminal inside the apps is a goal that can wait**, depending on the effort it takes.
+
+## Open
+
+- The name of the server's executable.
+- The Windows toolkit (after a trial).
+- The task store: the server's own, or an existing engine (after a trial).
+- The order of the steps after the first one ([plan.md](plan.md) proposes one).
+- Whether the dev container of this organization gets a Docker daemon of its own, so that the
+  server's tests never touch the containers of the machine they run on.

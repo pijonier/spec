@@ -1,0 +1,167 @@
+# Plan
+
+## Parts
+
+```text
+ a device                                the host
+┌───────────────────────────┐          ┌─────────────────────────────────────────────┐
+│ the platform's interface   │          │ the server                                   │
+│ (GTK, Compose, WinUI, …)   │          │  ├ projects    Docker + the devcontainer CLI │
+│          ▲ view-models     │          │  ├ injections  what a container is handed    │
+│ core + client (Rust,       │◄────────►│  ├ agents      sessions: list, state, resume │
+│ local cache)               │          │  ├ host        metrics, housekeeping, alerts │
+└───────────────────────────┘          │  ├ sources     GitHub and others → cache     │
+ pij: the same client, in a terminal    │  ├ tasks       things to do by hand          │
+                                        │  └ MCP         the same actions, for agents  │
+                                        └─────────────────────────────────────────────┘
+```
+
+## The server
+
+A single executable, written in Rust, running as an ordinary user on the host, with its state in
+one SQLite file.
+
+### Projects
+
+A project is a dev container and what it works on.
+
+- Start, stop, pause, resume and rebuild a container; run a command in one.
+- The server talks to the Docker Engine API for state and actions, and leaves `devcontainer.json`
+  (features, lifecycle commands) to the reference devcontainer CLI.
+- **A build runs in the background.** The apps show its current step, the time elapsed, and a
+  warning when it has printed nothing for a while.
+- **Starting is done in two phases**, so that injections land before the container's lifecycle
+  commands run: create the container without its post-create commands, inject, then run them.
+- **A rebuild never leaves a project without a container**: the new image is built first, and
+  the current container is kept when the build fails. A rebuild is refused while the container
+  is in use, unless forced.
+- **Before a start, the checkouts are moved to their default branch** only when nothing can be
+  lost (no local change, no unpushed commit); generated files do not count as changes.
+- Adding a project sets up what the host needs for it; removing one says first what would be
+  lost (unpushed work, volumes) and asks for a confirmation.
+
+### Idle containers
+
+A container that nobody uses is stopped after a delay (an hour by default); its volumes and
+clones are kept.
+
+- A container is *in use* while anything runs in it beyond its baseline (its init, the agent's
+  remote-control server, what the devcontainer features keep running): an editor server, a dev
+  server, a build, an attached terminal.
+- An agent session is not use by itself, since it stays alive after its work is done: it counts
+  through its transcript, as activity at the time of its last write.
+- An editor server whose client is gone is not use.
+- The apps say what keeps a container alive.
+
+### Housekeeping
+
+- Before a container stops: the agent's stale scratch directories; and, when the disk is nearly
+  full, the caches marked with a `CACHEDIR.TAG` that nothing touched for a week.
+- Daily: Docker's old build cache, dangling images, unused old images, unused anonymous volumes.
+- Never: sources, dependency directories, version-control data, files mounted from the host,
+  named volumes, the images of existing containers.
+
+### Injections
+
+What a container is handed without it being written in `devcontainer.json`, so that the same
+devcontainer still works anywhere else. Each injection is declared per host or per project and
+says when it acts: before the container is created, before or after its lifecycle commands, on a
+timer, before it stops.
+
+| Injection | Content |
+| --- | --- |
+| Folders | Folders of the host mounted in the container, read-only or read-write |
+| Secrets | Short-lived, single-use credentials for a secrets store; the server never reads the secrets they open |
+| Git identity | The user's name and e-mail, and commit signing through an agent on the host: the private key never enters the container |
+| Agent settings | The coding agent's default model, its hooks towards the server |
+| Agent access | A token for the server's MCP endpoint, limited to the container's own project |
+
+A secret value never travels as a command-line argument, and never reaches a log.
+
+### Agents
+
+The server supervises the coding-agent sessions of a container; it is not a chat client.
+
+- List the sessions, with their title and last activity.
+- Tell which ones are waiting for their user, and notify.
+- Resume a session after a restart.
+- Open a session in the agent's own app.
+- Sign the agent in, in a new container.
+
+### Host
+
+- Processor, memory, disks; the space containers, images and volumes take; per container, what
+  it uses.
+- Whether the services a setup relies on (a secrets store, an identity server, a reverse proxy,
+  a mesh VPN) are installed, running and healthy.
+- What is about to expire (tokens, certificates).
+- A short history, enough for a curve over a few days, and alerts.
+
+### Sources and tasks
+
+- The accounts (GitHub first) are connected once, on the server; every app sees the same list of
+  pull requests, issues and roadmap items, by project.
+- Tasks to do by hand — written by the user or by an agent, with or without a date, filed by
+  project — are kept by the server itself: no outside task service is needed.
+
+### MCP
+
+The server offers its actions to coding agents over MCP. A container's token reaches its own
+project only: a session cannot stop another project's container or read its tasks.
+
+## The core and the client
+
+A shared Rust core holds everything that is not drawing: the client of the server, the local
+cache, the rules, filters, sorting and view-models. On platforms whose interface is not written
+in Rust, it is exposed through generated bindings.
+
+## The apps
+
+| Platform | Interface | Order |
+| --- | --- | --- |
+| GNOME | GTK 4 and libadwaita | First |
+| Android | Jetpack Compose | Second |
+| Windows | The system's own toolkit, to be chosen after a trial | Third |
+| Sailfish OS | Silica | Later |
+
+A terminal inside the apps (a shell in a container) is a goal with no step yet: it needs a
+terminal widget on each platform, and waits until running a command and opening the system's
+terminal are no longer enough.
+
+## `pij`
+
+The command-line client: the same client library as the apps, in a terminal. On the host, it is
+also how the server and the services around it are set up.
+
+## Reaching the server
+
+Two ways, chosen when an app first connects to a host:
+
+1. **SSH.** The app reaches the server through the host's own SSH service, with a key the host
+   already trusts. Nothing new listens on the network and there is no certificate to manage: a
+   host that accepts SSH is enough.
+2. **[brig·id](https://brig.id).** The user signs in with a passkey on a brig·id server of their
+   choice, picked at first launch. The server then enrolls the device, so that later launches do
+   not need the passkey again; dangerous actions ask for it anew.
+
+Whatever the way in:
+
+- the server is meant for a private network; it is not built to face the Internet;
+- it runs no arbitrary command on the host: its actions are the ones listed here;
+- deleting a project, or granting write access to a secrets store, asks for a confirmation;
+- every action is logged with the device it came from.
+
+## Steps
+
+| Step | Content | Gate |
+| --- | --- | --- |
+| **1 — The server, over SSH** | Projects, their state, start, stop, pause, a build followed live; idle containers and housekeeping; the host's metrics; `pij`; the GNOME app | A week without a terminal to run containers |
+| **2 — Injections** | Folders, secrets, git identity, agent settings, declared per host and per project | A new container is ready to work with no manual step |
+| **3 — Agents** | Sessions listed with their state, resumed after a restart, opened in the agent's app | Resuming a session from the app |
+| **4 — Identity and the phone** | Sign-in with brig·id, devices; the Android app with projects, host and alerts | Starting a container from the phone |
+| **5 — Sources and tasks** | Accounts held by the server; pull requests and issues by project; tasks; MCP | Agents file their tasks in Pijonier; no other task service |
+| **6 — Windows, projects** | The Windows app; adding and removing a project from the apps | Adding a project without a terminal |
+| **7 — Sailfish OS** | The Sailfish app | To define |
+
+The order puts first what removes a terminal from daily use. It is a proposal: see
+[decisions.md](decisions.md) for what is settled.
