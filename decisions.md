@@ -27,6 +27,9 @@ Dated, with the reason. A decision is changed by adding a new one that says whic
     [findings.md](findings.md#dev-containers-and-their-alternatives) and the confinement tried in
     [findings.md](findings.md#engines-and-confinement) (Landlock per session, microVM engines)
     may be looked at again later; nothing in the first steps depends on them.
+12. **One repository per part, with plain names**: `server`, `core` (which also holds `pij`, since
+    it is built on the same client library), one `app-<platform>` per platform, and `site` for
+    the project's web site. See [plan.md](plan.md#repositories).
 
 ## Open
 

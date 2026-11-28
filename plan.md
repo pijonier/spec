@@ -184,6 +184,20 @@ terminal are no longer enough.
 The command-line client: the same client library as the apps, in a terminal. On the host, it is
 also how the server and the services around it are set up.
 
+## Repositories
+
+| Repository | Content | From step |
+| --- | --- | --- |
+| `server` | The server, its executable and its tests | 1 |
+| `core` | The core and the client library, and `pij` | 1 |
+| `app-gnome` | The GNOME app | 1 |
+| `app-android` | The Android app | 4 |
+| `app-windows` | The Windows app | 6 |
+| `app-sailfish` | The Sailfish OS app | 7 |
+| `site` | The project's web site, served by a Cloudflare Worker | 1 |
+
+`spec` holds this plan; `.dev` holds the organization's dev container and agent rules.
+
 ## Reaching the server
 
 Two ways, chosen when an app first connects to a host:
