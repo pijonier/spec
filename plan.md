@@ -78,6 +78,43 @@ timer, before it stops.
 
 A secret value never travels as a command-line argument, and never reaches a log.
 
+#### The secrets store
+
+The store is OpenBao, or HashiCorp Vault, which shares its API. A *scope* is what a container
+reads from it: an organization, a project. For each scope, the store holds:
+
+- a secret path with the scope's values;
+- a read policy on that path, plus the shared paths the scope also needs;
+- an AppRole with that policy, whose tokens are short-lived (an hour, four at most) and whose
+  credentials only work from the addresses of the host and its containers.
+
+The container's own list of paths matches that policy. The server has an identity of its own on
+the store, allowed to read the role id of these roles and to mint a single-use, response-wrapped
+secret id for them, nothing more. It hands both to the container on its standard input, into
+memory-only storage; the container unwraps them, signs in and keeps the values in memory.
+
+- **One declaration, one operation.** A scope is declared once — its name, the shared paths it
+  needs — and one idempotent operation on the host sets up the secret path, the policy, the role,
+  the server's permission on that role and the container's paths. Running it again repairs what
+  drifted.
+- **No wildcard over roles.** The server's identity never gets a permission over every role of the
+  store, since it could then mint credentials for unrelated ones, a backup role for instance. A
+  policy limited to a naming prefix, or a templated policy, is to be tried, so that a new scope does
+  not mean rewriting a shared policy by hand.
+- **Elevation stays with the user.** Setting up a scope needs administrator rights on the store.
+  The user grants them on the host, interactively, with their own short-lived sign-in; no
+  long-lived administrator token is left in a file or handed to an agent.
+- **A check says what is missing.** For a scope: the secret path, the policy, the role, the
+  server's permission, the container's paths, and for each one how to fix it. A refusal of the
+  store is reported as what it means ("this scope is not set up on the store; run …"), not as a
+  bare permission error.
+- **No half-success.** Storing a secret and reloading a container are reported apart: "stored; the
+  container was not reloaded because …".
+- **One place for expiries.** A secret's expiry date is kept with it on the store; the host's
+  status and the reminders read it from there.
+- **Values are never seen.** The user types a value, and it travels on standard input or in
+  memory-only files: never in an argument, a log or an agent's context.
+
 ### Agents
 
 The server supervises the coding-agent sessions of a container; it is not a chat client.
@@ -156,7 +193,7 @@ Whatever the way in:
 | Step | Content | Gate |
 | --- | --- | --- |
 | **1 — The server, over SSH** | Projects, their state, start, stop, pause, a build followed live; idle containers and housekeeping; the host's metrics; `pij`; the GNOME app | A week without a terminal to run containers |
-| **2 — Injections** | Folders, secrets, git identity, agent settings, declared per host and per project | A new container is ready to work with no manual step |
+| **2 — Injections** | Folders, secrets and the setup of a scope on the secrets store, git identity, agent settings, declared per host and per project | A new container is ready to work with no manual step |
 | **3 — Agents** | Sessions listed with their state, resumed after a restart, opened in the agent's app | Resuming a session from the app |
 | **4 — Identity and the phone** | Sign-in with brig·id, devices; the Android app with projects, host and alerts | Starting a container from the phone |
 | **5 — Sources and tasks** | Accounts held by the server; pull requests and issues by project; tasks; MCP | Agents file their tasks in Pijonier; no other task service |

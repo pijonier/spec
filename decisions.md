@@ -29,3 +29,5 @@ Dated, with the reason. A decision is changed by adding a new one that says whic
 - The order of the steps after the first one ([plan.md](plan.md) proposes one).
 - Whether the dev container of this organization gets a Docker daemon of its own, so that the
   server's tests never touch the containers of the machine they run on.
+- How the server's identity on a secrets store is allowed to mint credentials for a new scope
+  without a permission over every role (see [plan.md](plan.md#the-secrets-store)).
