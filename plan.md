@@ -18,8 +18,9 @@
 
 ## The server
 
-A single executable, written in Rust, running as an ordinary user on the host, with its state in
-one SQLite file.
+A single executable, `pijonier`, written in Rust, running as an ordinary user on the host, with
+its state in one SQLite file. It listens on a Unix socket in the user's runtime directory and
+speaks HTTP with JSON on it; `pij` and the apps are its clients.
 
 ### Projects
 
@@ -203,8 +204,9 @@ also how the server and the services around it are set up.
 Two ways, chosen when an app first connects to a host:
 
 1. **SSH.** The app reaches the server through the host's own SSH service, with a key the host
-   already trusts. Nothing new listens on the network and there is no certificate to manage: a
-   host that accepts SSH is enough.
+   already trusts, by forwarding the server's Unix socket (`direct-streamlocal`). Nothing new
+   listens on the network and there is no certificate to manage: a host that accepts SSH is
+   enough.
 2. **[brig·id](https://brig.id).** The user signs in with a passkey on a brig·id server of their
    choice, picked at first launch. The server then enrolls the device, so that later launches do
    not need the passkey again; dangerous actions ask for it anew.
