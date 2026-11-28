@@ -30,14 +30,19 @@ Dated, with the reason. A decision is changed by adding a new one that says whic
 12. **One repository per part, with plain names**: `server`, `core` (which also holds `pij`, since
     it is built on the same client library), one `app-<platform>` per platform, and `site` for
     the project's web site. See [plan.md](plan.md#repositories).
+13. **The server's executable is `pijonier`**, and the client's is `pij`: the product name for
+    what runs on the host (`systemctl --user status pijonier`), the short one for what is typed.
+14. **The organization's dev container has a Docker daemon of its own** (Docker in Docker), so
+    that the server's tests start and stop real containers without touching the ones of the
+    machine they run on.
+15. **The server listens on a Unix socket only, and speaks HTTP with JSON on it.** A device
+    reaches it over SSH by forwarding that socket; nothing listens on a network port. See
+    [plan.md](plan.md#reaching-the-server).
 
 ## Open
 
-- The name of the server's executable.
 - The Windows toolkit (after a trial).
 - The task store: the server's own, or an existing engine (after a trial).
 - The order of the steps after the first one ([plan.md](plan.md) proposes one).
-- Whether the dev container of this organization gets a Docker daemon of its own, so that the
-  server's tests never touch the containers of the machine they run on.
 - How the server's identity on a secrets store is allowed to mint credentials for a new scope
   without a permission over every role (see [plan.md](plan.md#the-secrets-store)).
