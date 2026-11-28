@@ -56,10 +56,24 @@ clones are kept.
 ### Housekeeping
 
 - Before a container stops: the agent's stale scratch directories; and, when the disk is nearly
-  full, the caches marked with a `CACHEDIR.TAG` that nothing touched for a week.
+  full, the caches marked with a `CACHEDIR.TAG` that nothing touched for a week. Cargo marks its
+  `target/` directories this way.
+- **Cache volumes.** A named volume that a project declares as a cache (a build output directory,
+  a package store) has a size limit; above it, what nothing used for a week goes first, then the
+  oldest. A volume not declared as a cache is never cleaned.
 - Daily: Docker's old build cache, dangling images, unused old images, unused anonymous volumes.
 - Never: sources, dependency directories, version-control data, files mounted from the host,
-  named volumes, the images of existing containers.
+  named volumes not declared as caches, the images of existing containers.
+
+### Disk space
+
+- **Space per project**: its image, the part of it no other project shares, what the container
+  wrote outside its volumes, and each of its volumes. The apps show where the space goes before
+  any cleaning is offered.
+- **What a container writes outside its volumes** is lost at the next rebuild and is not shared:
+  the apps warn when it grows past a threshold, and say which folders hold it.
+- **A shared base image.** Projects can build on one common image that holds the tools most of
+  them use, so that its layers are stored once.
 
 ### Injections
 
