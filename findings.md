@@ -110,6 +110,21 @@ short trial before the plan relies on it.
   the payload carries the session id and the transcript path; hooks can be set in the user's
   settings. Whether they fire in sessions started through remote control is not documented.
   **To try** (trial 1).
+- **[Sandbox](https://code.claude.com/docs/en/sandboxing)**, tried on November 28, 2026 in a dev
+  container of the default Docker profile, with Claude Code 2.1.332, `srt` 0.0.83 and
+  bubblewrap 0.12.0 (run):
+  - Inside such a container, the sandbox cannot start: a user namespace and a network namespace
+    can be created, but the `docker-default` AppArmor profile refuses the mount operations
+    bubblewrap needs ("Failed to make / slave: Permission denied"). `srt`'s
+    `enableWeakerNestedSandbox` fails the same way. A sandbox inside a container therefore needs
+    a less confined container; not tried.
+  - When the sandbox is enabled but cannot start, a shell command fails instead of running
+    unsandboxed; the agent then asks to run it outside the sandbox, which goes through the
+    permission rules.
+  - `sandbox.filesystem.denyRead` applies to shell commands only: the agent's own Read tool still
+    read a file it listed. A `Read(...)` deny rule in `permissions.deny` blocked that file, in
+    `bypassPermissions` mode too. Confining an agent on a host takes both.
+  - Not tried: the sandbox directly on a host, where it would replace a container.
 - **[Channels](https://code.claude.com/docs/en/channels)** push messages into a running session,
   but are a research preview limited to an allowlist of plugins.
 - **[Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview).** Unless approved by
