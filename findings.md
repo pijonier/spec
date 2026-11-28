@@ -118,6 +118,60 @@ short trial before the plan relies on it.
 - **[Telemetry](https://code.claude.com/docs/en/monitoring-usage).** The CLI exports
   OpenTelemetry metrics (sessions, tokens, cost, active time). A receiver is more work; later.
 
+## Engines and confinement
+
+Looked up and tried on November 28, 2026.
+
+### Landlock (run)
+
+[Landlock](https://docs.kernel.org/userspace-api/landlock.html) lets an unprivileged process
+restrict itself and its children: files by allow-list of paths, TCP `bind` and `connect` by port,
+signals and abstract Unix sockets by scope. It needs no namespace and no mount. Tried in a dev
+container of the default Docker profile (kernel ABI 8), with a launcher of about 60 lines of
+Python that applies a ruleset and then runs a command:
+
+- It works where bubblewrap does not (see the sandbox under Coding agents).
+- Under it, reading the home directory, another checkout, `~/.ssh` and `/dev/shm` was refused;
+  writing outside the project was refused; TCP to a port not listed was refused; signalling a
+  process outside was refused.
+- Claude Code 2.1.332 ran under it in `bypassPermissions` mode, and **both its Read tool and its
+  shell got `EACCES`** on a file outside the allowed paths: the kernel refuses, whatever tool asks.
+- Limits seen: a Unix socket reached by its path (here an SSH agent) still answered, and a UDP
+  packet was still sent. Granting a directory grants everything beneath it: granting `/dev`
+  opened `/dev/shm`. The environment is inherited, so the launcher has to drop the variables the
+  command must not see.
+- Not tried: a seccomp filter alongside it for Unix sockets and UDP; sending all TCP through a
+  local proxy port that filters by domain, the only port left open.
+
+### Checkpoint to disk
+
+[CRIU](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/building_running_and_managing_containers/assembly_creating-and-restoring-container-checkpoints)
+writes a running container's state to disk and restores it later, even after a reboot; Podman
+exposes it as `podman container checkpoint` and `restore`. Established TCP connections need
+`--tcp-established`, volumes are not part of the checkpoint, and rootless Podman is reported not
+to support it in most setups. It would free the memory a paused container keeps. Whether an
+agent's remote-control session reconnects after a restore is not known. (read)
+
+### Sharing storage between images
+
+Podman's [`zstd:chunked`](https://www.redhat.com/en/blog/faster-container-image-pulls) layers
+let a pull skip files already present in other layers, and reflink them where the file system
+can (XFS, Btrfs); on other file systems the files are copied and nothing is deduplicated.
+[composefs](https://man.archlinux.org/man/containers-storage-composefs.1.en) builds on it.
+(read)
+
+### Engines
+
+- **Podman** speaks a Docker-compatible API, runs without a daemon, and can run rootless. (read)
+- **MicroVMs with a container's interface.** [libkrun](https://github.com/containers/libkrun) is
+  a Rust library that runs a process in a KVM microVM; crun's `krun` runtime lets Podman run an
+  ordinary image that way (`podman run --runtime=krun`). (read)
+- **macOS.** Apple's [container](https://github.com/apple/containerization) runs each Linux
+  container in a lightweight VM of its own. (read)
+- **Windows.** [WSL containers](https://blogs.windows.com/windowsdeveloper/2026/09/29/wsl-containers-now-generally-available/)
+  are generally available since September 29, 2026: a `wslc` command, an API for Windows
+  programs, and a driver for VS Code Dev Containers; Compose support is not there yet. (read)
+
 ## Tasks
 
 | Option | For | Against |
