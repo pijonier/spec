@@ -31,3 +31,6 @@ Dated, with the reason. A decision is changed by adding a new one that says whic
   server's tests never touch the containers of the machine they run on.
 - How the server's identity on a secrets store is allowed to mint credentials for a new scope
   without a permission over every role (see [plan.md](plan.md#the-secrets-store)).
+- Whether a project is always a dev container, or one kind of environment among others (a
+  toolchain manager on the host, a microVM); see
+  [findings.md](findings.md#dev-containers-and-their-alternatives).

@@ -30,6 +30,61 @@ short trial before the plan relies on it.
   describes itself as [unstable and insecure](https://docs.rs/crate/tailscale/0.3.3). Rely on the
   host's own daemon and its local API for status; do not embed. (read)
 
+## Dev containers and their alternatives
+
+Looked up on November 28, 2026; none of these tools was installed or tried. A dev container gives
+three things at once, which the alternatives split apart: the list of tools a project needs, a
+boundary around what runs in it, and a unit that the server can start, stop and measure.
+
+| Tool | Tools declared in | Boundary around what runs | A unit with a lifecycle |
+| --- | --- | --- | --- |
+| Dev container | `devcontainer.json`, features, an image | A container | Yes |
+| Devbox | `devbox.json` and its lock file (Nix) | None: runs on the host | No |
+| Flox | `manifest.toml` (Nix) | None | Its services only |
+| mise, with or without direnv | `mise.toml` and its lock file | None | No |
+| Distrobox | An image | Not a goal: the user's home is shared | A container |
+| Docker Sandboxes | An image | A microVM with its own kernel and Docker daemon | Yes |
+| Claude Code's sandbox, `srt` | — | One process: filesystem and network | No |
+
+- **Devbox** installs Nix packages that run on the host, with no container
+  ([review, 2026](https://www.devtoolreviews.com/reviews/devbox-vs-dev-containers-vs-nix-2026)).
+  [`devbox generate devcontainer`](https://www.jetify.com/docs/devbox/cli-reference/devbox-generate-devcontainer)
+  writes a `Dockerfile` and a `devcontainer.json` from it, and
+  [containers.dev](https://containers.dev/supporting) lists it as a supporting tool. (read)
+- **Flox** declares packages and [services](https://flox.dev/docs/concepts/services) in its
+  [manifest](https://flox.dev/docs/man/manifest.toml);
+  [`flox containerize`](https://flox.dev/docs/man/flox-containerize) builds an image from an
+  environment, and its `[containerize.config]` table is marked experimental. (read)
+- **mise** installs tools per directory, sets environment variables like direnv, and runs tasks
+  ([site](https://mise.jdx.dev/)). Its lock file records checksums;
+  [v2026.10.19](https://newreleases.io/project/github/jdx/mise/release/v2026.10.19) generates it
+  by default and [v2026.11.10](https://newreleases.io/project/github/jdx/mise/release/v2026.11.10)
+  adds `mise lock --check`. (read)
+- **Distrobox** lists isolation and sandboxing among its non-goals
+  ([Wikipedia](https://en.wikipedia.org/wiki/Distrobox)); its unshare options give "some isolation
+  … not a full security sandbox" ([Arch Wiki](https://wiki.archlinux.org/title/Distrobox)), and a
+  custom home does not hide the user's own
+  ([Fedora forum](https://discussion.fedoraproject.org/t/howto-prevent-breakage-by-isolating-your-dotfiles-of-distrobox-toolbox-containers/125736)).
+  (read)
+- **Docker Sandboxes** run each agent in a microVM, with a private Docker daemon and credentials
+  kept outside the VM behind a proxy
+  ([Docker](https://www.docker.com/blog/why-microvms-the-architecture-behind-docker-sandboxes/)).
+  Docker's [one-pager](https://www.docker.com/guide/Docker-Sandboxes-OnePager/) tags them
+  experimental, and Linux support was not confirmed. (read, vendor sources)
+- **Claude Code's sandbox** confines its shell commands with bubblewrap and a network proxy on
+  Linux, Seatbelt on macOS; `srt` (`@anthropic-ai/sandbox-runtime`) wraps any process the same
+  way, and a weaker mode exists for running inside Docker
+  ([docs](https://code.claude.com/docs/en/sandboxing)). (read)
+- **DevPod** runs a `devcontainer.json` on Docker, over SSH, on Kubernetes or a cloud
+  ([repository](https://github.com/loft-sh/devpod)); posts and a forum thread report that its
+  development stopped ([ITNEXT](https://itnext.io/where-to-put-my-devcontainers-now-that-devpod-has-been-abandoned-838805578097)).
+  Not confirmed. (read)
+- **What follows, as read.** The toolchain managers answer the first need only. Since agents run
+  unattended, the boundary matters, and the server's projects part needs a unit to start, stop
+  and measure. A toolchain manager can live inside a dev container: the same tool list then works
+  on the host, in the container and in CI, and a tool can change without rebuilding an image.
+  **To try.**
+
 ## The apps
 
 - **Shared core.** [UniFFI](https://docs.rs/crate/uniffi/latest) generates bindings from Rust and
