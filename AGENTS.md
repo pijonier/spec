@@ -2,7 +2,7 @@
 
 The specification of Pijonier: what it is, how it is built, in what order, and what was found out
 along the way. The org-wide rules (language, public and generic, commits, git workflow) are in
-[`pijonier/.dev`](https://github.com/pijonier/.dev/blob/main/AGENTS.md) and apply here.
+[`pijonier/nid`](https://github.com/pijonier/nid/blob/main/AGENTS.md) and apply here.
 
 ## Scope
 

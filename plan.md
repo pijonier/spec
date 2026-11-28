@@ -196,7 +196,7 @@ also how the server and the services around it are set up.
 | `app-sailfish` | The Sailfish OS app | 7 |
 | `site` | The project's web site, served by a Cloudflare Worker | 1 |
 
-`spec` holds this plan; `.dev` holds the organization's dev container and agent rules.
+`spec` holds this plan; `nid` holds the organization's dev container and agent rules.
 
 ## Reaching the server
 
