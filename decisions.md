@@ -38,9 +38,19 @@ Dated, with the reason. A decision is changed by adding a new one that says whic
 15. **The server listens on a Unix socket only, and speaks HTTP with JSON on it.** A device
     reaches it over SSH by forwarding that socket; nothing listens on a network port. See
     [plan.md](plan.md#reaching-the-server).
+16. **Pijonier drives a rootless container engine of its own, never the host's root Docker.** The
+    engine holds the projects' containers and nothing else, so the server cannot touch the other
+    containers of the host, and reaching the engine does not mean being root. It speaks the Docker
+    Engine API: Docker rootless or Podman, to be chosen after a trial (see
+    [findings.md](findings.md#trials-to-run-first)). Replaces the part of 14 that said the tests
+    would run against a Docker daemon: they run against the same kind of engine.
+17. **Projects are declared, not discovered.** The server keeps the list in its database and
+    reaches a project's container by a label of its own, `pijonier.project`; a container it did
+    not declare is ignored.
 
 ## Open
 
+- The engine: Docker rootless or Podman (after a trial).
 - The Windows toolkit (after a trial).
 - The task store: the server's own, or an existing engine (after a trial).
 - The order of the steps after the first one ([plan.md](plan.md) proposes one).

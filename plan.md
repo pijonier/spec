@@ -6,7 +6,7 @@
  a device                                the host
 ┌───────────────────────────┐          ┌─────────────────────────────────────────────┐
 │ the platform's interface   │          │ the server                                   │
-│ (GTK, Compose, WinUI, …)   │          │  ├ projects    Docker + the devcontainer CLI │
+│ (GTK, Compose, WinUI, …)   │          │  ├ projects    an engine + devcontainer CLI  │
 │          ▲ view-models     │          │  ├ injections  what a container is handed    │
 │ core + client (Rust,       │◄────────►│  ├ agents      sessions: list, state, resume │
 │ local cache)               │          │  ├ host        metrics, housekeeping, alerts │
@@ -27,8 +27,12 @@ speaks HTTP with JSON on it; `pij` and the apps are its clients.
 A project is a dev container and what it works on.
 
 - Start, stop, pause, resume and rebuild a container; run a command in one.
-- The server talks to the Docker Engine API for state and actions, and leaves `devcontainer.json`
-  (features, lifecycle commands) to the reference devcontainer CLI.
+- **Projects are declared.** The server keeps their list; a project's container carries the
+  label `pijonier.project`, and a container without it is none of the server's business.
+- **The engine is Pijonier's own**: a rootless engine (Docker rootless or Podman) that holds the
+  projects' containers and nothing else, never the host's root Docker. The server talks to it
+  through the Docker Engine API for state and actions, and leaves `devcontainer.json` (features,
+  lifecycle commands) to the reference devcontainer CLI.
 - **A build runs in the background.** The apps show its current step, the time elapsed, and a
   warning when it has printed nothing for a while.
 - **Starting is done in two phases**, so that injections land before the container's lifecycle
