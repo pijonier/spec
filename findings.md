@@ -14,6 +14,7 @@ short trial before the plan relies on it.
 | 3 | A Rust core behind a minimal Compose screen, on a phone | The Android build chain |
 | 4 | A native Windows interface over the Rust core, on ARM64 | The Windows toolkit |
 | 5 | A day with TaskChampion | Whether the server keeps its own task store |
+| 6 | A real dev container (features, a mounted folder, Docker in Docker) on rootless Podman, and the server's Docker client on its API socket | Podman or Docker rootless as the engine |
 
 ## The server
 
@@ -233,6 +234,14 @@ can (XFS, Btrfs); on other file systems the files are copied and nothing is dedu
 ### Engines
 
 - **Podman** speaks a Docker-compatible API, runs without a daemon, and can run rootless. (read)
+  Its API socket (`podman.socket`) is started by systemd on demand, so nothing stays running
+  between requests, where Docker rootless keeps `dockerd`, `containerd` and `rootlesskit` up for
+  the user. The devcontainer CLI takes `--docker-path podman`; the ownership of mounted folders
+  (`--userns=keep-id`) and the Docker-in-Docker feature are the known weak points. (read)
+- **Rootless Podman inside an unprivileged dev container** does not start: `newuidmap` cannot
+  write the user namespace's map (`Operation not permitted`), although the user has a range in
+  `/etc/subuid`. A privileged container is needed to try it there. (run, Podman 5.4.2, November
+  28, 2026)
 - **MicroVMs with a container's interface.** [libkrun](https://github.com/containers/libkrun) is
   a Rust library that runs a process in a KVM microVM; crun's `krun` runtime lets Podman run an
   ordinary image that way (`podman run --runtime=krun`). (read)
